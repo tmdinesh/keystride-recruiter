@@ -17,6 +17,7 @@ class MatchResult(BaseModel):
     overall_score: int
     skill_match_score: int
     experience_score: int
+    education_score: int
     similarity_score: int
 
 def calculate_skill_match(resume_skills, jd_must_have, jd_good_to_have):
@@ -38,6 +39,11 @@ def calculate_skill_match(resume_skills, jd_must_have, jd_good_to_have):
     if good_to_have_set:
         score += (good_to_have_matched / len(good_to_have_set)) * 30
         
+    # A missing category must not cap the best possible match at 70 or 30.
+    if not good_to_have_set:
+        return int(100 * must_have_matched / len(must_have_set))
+    if not must_have_set:
+        return int(100 * good_to_have_matched / len(good_to_have_set))
     return int(min(100, score))
 
 def calculate_experience_score(resume_exp, jd_exp_range):
@@ -141,5 +147,6 @@ def match_resume_to_jd(resume_data, jd_data, resume_raw_text="", jd_raw_text="",
         overall_score=int(overall),
         skill_match_score=skill_score,
         experience_score=experience_score,
+        education_score=education_score,
         similarity_score=similarity_score
     ).model_dump()

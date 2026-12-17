@@ -31,15 +31,15 @@ export const apiService = {
 
   // Upload
   uploadJD: async (file: File | string): Promise<{ success: boolean; message: string }> => {
-    if (file instanceof File) {
-      const formData = new FormData();
+    const formData = new FormData();
+    if (typeof file === 'string') {
+      if (!file.trim()) throw new Error('Empty job description');
+      formData.append('file', new Blob([file], { type: 'text/plain;charset=utf-8' }), 'pasted-jd.txt');
+    } else {
       formData.append('file', file);
-      const res = await api.post('/upload_jd', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-      return res.data;
     }
-    return { success: false, message: 'Text upload not supported yet' };
+    const res = await api.post('/upload_jd', formData);
+    return res.data;
   },
 
   uploadResumes: async (files: File[]): Promise<{ success: boolean; message: string; count: number }> => {

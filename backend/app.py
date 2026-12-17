@@ -99,7 +99,7 @@ def format_candidate(resume_data, jd_data, match_result, insights):
         "interviewQuestions": insights.get("interview_questions", []),
         "experienceMatch": match_result.get("experience_score", 0),
         "skillMatch": match_result.get("skill_match_score", 0),
-        "educationMatch": 80, # Hardcoded fallback
+        "educationMatch": match_result["education_score"],
         "skillComparison": skill_comparison
     }
 

@@ -22,11 +22,13 @@ export const Upload = () => {
   const handleJdFileDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setJdDragging(false);
+    if (jdUploading) return;
     const file = e.dataTransfer.files[0];
     if (file && (file.type === 'application/pdf' || file.type.includes('word'))) {
       setJdFile(file);
+      setJdUploaded(false);
     }
-  }, []);
+  }, [jdUploading]);
 
   const handleResumeFilesDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -39,7 +41,10 @@ export const Upload = () => {
 
   const handleJdFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setJdFile(file);
+    if (file) {
+      setJdFile(file);
+      setJdUploaded(false);
+    }
   };
 
   const handleResumeFilesSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,7 +64,8 @@ export const Upload = () => {
     setJdUploading(true);
     try {
       const content = jdFile || jdText;
-      await apiService.uploadJD(content as File | string);
+      const result = await apiService.uploadJD(content);
+      if (!result.success) throw new Error(result.message);
       setJdUploaded(true);
       setToast({ message: 'Job Description uploaded successfully!', type: 'success' });
     } catch {
@@ -128,7 +134,7 @@ export const Upload = () => {
                   </div>
                   <p className="text-sm font-medium text-foreground truncate px-4">{jdFile.name}</p>
                   <p className="text-xs text-muted-foreground">{(jdFile.size / 1024).toFixed(1)} KB</p>
-                  <Button variant="ghost" size="sm" onClick={() => setJdFile(null)}>
+                  <Button variant="ghost" size="sm" disabled={jdUploading} onClick={() => { setJdFile(null); setJdUploaded(false); }}>
                     <X className="h-3.5 w-3.5 mr-1" /> Remove
                   </Button>
                 </div>
@@ -143,7 +149,7 @@ export const Upload = () => {
                     </p>
                     <p className="text-xs text-muted-foreground">PDF, DOC, DOCX up to 10MB</p>
                   </div>
-                  <input type="file" accept=".pdf,.doc,.docx" onChange={handleJdFileSelect} className="hidden" />
+                  <input type="file" accept=".pdf,.doc,.docx" disabled={jdUploading} onChange={handleJdFileSelect} className="hidden" />
                 </label>
               )}
             </div>
@@ -160,10 +166,10 @@ export const Upload = () => {
 
             <textarea
               value={jdText}
-              onChange={(e) => setJdText(e.target.value)}
+              onChange={(e) => { setJdText(e.target.value); setJdUploaded(false); }}
               placeholder="Paste job description text here..."
               className="w-full min-h-[160px] rounded-lg border border-input bg-background px-3 py-2.5 text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-ring/60 focus:border-primary/50 resize-none transition-all duration-200 disabled:opacity-50"
-              disabled={!!jdFile}
+              disabled={!!jdFile || jdUploading}
             />
 
             <Button
@@ -253,7 +259,7 @@ export const Upload = () => {
 
             <Button
               onClick={handleResumesUpload}
-              disabled={resumesUploading || resumesUploaded || resumeFiles.length === 0}
+              disabled={!jdUploaded || resumesUploading || resumesUploaded || resumeFiles.length === 0}
               className="w-full"
               variant={resumesUploaded ? 'success' : 'default'}
             >
